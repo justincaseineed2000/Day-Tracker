@@ -242,6 +242,9 @@ function TaskRow({
           <span className="rounded-full bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-slate-600">
             Elapsed {fmtClock(elapsedSeconds)}
           </span>
+          <span className="rounded-full bg-amber-50 px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-amber-700">
+            Break {fmtClock(elapsedSeconds - liveSeconds)}
+          </span>
           {hasActual && (
             <span
               className={cn(
