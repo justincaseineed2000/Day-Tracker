@@ -171,6 +171,19 @@ function TaskRow({
   onLogManual: (id: string, minutes: number) => void;
 }) {
   const liveSeconds = useLiveSeconds(task);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!task.firstStartedAt || task.completed) return;
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [task.firstStartedAt, task.completed, task.running]);
+  const elapsedSeconds = task.firstStartedAt
+    ? Math.max(
+        liveSeconds,
+        Math.floor(((task.completedAt ?? now) - task.firstStartedAt) / 1000),
+      )
+    : liveSeconds;
   const actualMinutes = Math.round(liveSeconds / 60);
   const diff = task.allottedMinutes - actualMinutes;
   const over = diff < 0;
@@ -224,7 +237,10 @@ function TaskRow({
               theme.softText,
             )}
           >
-            {fmtClock(liveSeconds)}
+            Focus {fmtClock(liveSeconds)}
+          </span>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-slate-600">
+            Elapsed {fmtClock(elapsedSeconds)}
           </span>
           {hasActual && (
             <span
@@ -247,33 +263,6 @@ function TaskRow({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex overflow-hidden rounded-lg border border-slate-200">
-            <button
-              type="button"
-              onClick={() => onSetTimerMode(task.id, "countup")}
-              className={cn(
-                "px-2.5 py-1 text-xs font-medium transition-colors duration-300",
-                task.timerMode === "countup"
-                  ? cn(theme.solid, "text-white")
-                  : "bg-white text-slate-500 hover:bg-slate-50",
-              )}
-            >
-              Count up
-            </button>
-            <button
-              type="button"
-              onClick={() => onSetTimerMode(task.id, "countdown")}
-              className={cn(
-                "px-2.5 py-1 text-xs font-medium transition-colors duration-300",
-                task.timerMode === "countdown"
-                  ? cn(theme.solid, "text-white")
-                  : "bg-white text-slate-500 hover:bg-slate-50",
-              )}
-            >
-              Count down
-            </button>
-          </div>
-
           <Button
             size="sm"
             variant={task.running ? "outline" : "default"}
