@@ -8,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { pauseMinutes } from "@/lib/pause";
 import { cn } from "@/lib/utils";
 import type { DayMeta, StudyTask } from "@/hooks/useStudyStore";
 import type { ThemeDef } from "@/lib/theme";
@@ -82,7 +83,7 @@ function taskMinutes(t: StudyTask, now: number): number {
 export function DayBreakdown({ tasks, meta, date, theme }: DayBreakdownProps) {
   const [now, setNow] = useState(() => Date.now());
 
-  const anyRunning = tasks.some((t) => t.running);
+  const anyRunning = tasks.some((t) => t.running || (t.firstStartedAt && !t.completed));
 
   useEffect(() => {
     if (!anyRunning) return;
@@ -113,6 +114,12 @@ export function DayBreakdown({ tasks, meta, date, theme }: DayBreakdownProps) {
       breakTotal += mins;
       const key = (b.label ?? "").trim() || "Other";
       breakByLabel.set(key, (breakByLabel.get(key) ?? 0) + mins);
+    }
+
+    const paused = pauseMinutes(tasks, now);
+    if (paused > 0) {
+      breakTotal += paused;
+      breakByLabel.set("Timer pauses", paused);
     }
 
     const sleepTotal = minutesBetween(meta.sleepTime, meta.wakeTime);
