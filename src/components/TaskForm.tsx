@@ -42,6 +42,10 @@ export function TaskForm({ onAdd, theme }: TaskFormProps) {
   const [minutes, setMinutes] = useState("0");
   const [timerMode, setTimerMode] = useState<TimerMode>("countup");
   const [subjects, setSubjects] = useState<string[]>(loadSubjects);
+  const [showList, setShowList] = useState(false);
+  const matches = subjects.filter(
+    (x) => subjects.includes(subject) || x.toLowerCase().includes(subject.trim().toLowerCase()),
+  );
   const [error, setError] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -112,19 +116,50 @@ export function TaskForm({ onAdd, theme }: TaskFormProps) {
             <BookOpen className="h-3.5 w-3.5" />
             Subject
           </Label>
-          <datalist id="saved-subjects">
-            {subjects.map((x) => (
-              <option key={x} value={x} />
-            ))}
-          </datalist>
+          <div className="relative">
           <Input
-            list="saved-subjects"
+            autoComplete="off"
+            onFocus={() => setShowList(true)}
+            onClick={() => setShowList(true)}
+            onInput={() => setShowList(true)}
+            onBlur={() => setShowList(false)}
+            onKeyDown={(e) => e.key === "Escape" && setShowList(false)}
             id="subject"
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
             placeholder="e.g. Organic Chemistry"
             className="rounded-lg bg-white"
           />
+          {showList && matches.length > 0 && (
+            <ul
+              className={cn(
+                "absolute left-0 right-0 top-full z-50 mt-1 max-h-48 overflow-y-auto rounded-xl border bg-white p-1 shadow-lg",
+                theme.border,
+              )}
+            >
+              {matches.map((x) => (
+                <li key={x}>
+                  <button
+                    type="button"
+                    className={cn(
+                      "w-full rounded-lg px-3 py-1.5 text-left text-sm",
+                      x === subject
+                        ? cn(theme.solid, "text-white")
+                        : cn(theme.softText, "hover:bg-slate-100"),
+                    )}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      setSubject(x);
+                      setShowList(false);
+                    }}
+                  >
+                    {x}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          </div>
         </div>
 
         <div className="min-w-72 flex-[2] space-y-1.5">
