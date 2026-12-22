@@ -16,6 +16,7 @@ import { DayBreakdown } from "@/components/DayBreakdown";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { EMPTY_META, useStudyStore } from "@/hooks/useStudyStore";
 import { WeeklySummary } from "@/components/WeeklySummary";
+import { ModeToggle } from "@/components/ModeToggle";
 import { useTheme } from "@/hooks/useTheme";
 import { cn } from "@/lib/utils";
 
@@ -125,6 +126,7 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2">
+            <ModeToggle />
             <ThemeSwitcher value={themeKey} onChange={setTheme} />
             {view === "tracker" && (
               <Button
