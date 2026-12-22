@@ -25,9 +25,10 @@ interface TaskFormProps {
 
 function loadSubjects(): string[] {
   try {
-    const saved = JSON.parse(localStorage.getItem("study-planner-subjects") ?? "[]");
+    const saved = localStorage.getItem("study-planner-subjects");
+    if (saved) return JSON.parse(saved);
     const tasks = JSON.parse(localStorage.getItem("study-planner-v1") ?? "{}").tasks ?? [];
-    return [...new Set<string>([...saved, ...tasks.map((t: { subject: string }) => t.subject)])].filter(Boolean);
+    return [...new Set<string>([...tasks.map((t: { subject: string }) => t.subject)])].filter(Boolean);
   } catch {
     return [];
   }
@@ -42,6 +43,15 @@ export function TaskForm({ onAdd, theme }: TaskFormProps) {
   const [minutes, setMinutes] = useState("0");
   const [timerMode, setTimerMode] = useState<TimerMode>("countup");
   const [subjects, setSubjects] = useState<string[]>(loadSubjects);
+  const removeSubject = (name: string) => {
+    const next = subjects.filter((x) => x !== name);
+    setSubjects(next);
+    try {
+      localStorage.setItem("study-planner-subjects", JSON.stringify(next));
+    } catch {
+      // storage full or blocked
+    }
+  };
   const [error, setError] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -124,21 +134,26 @@ export function TaskForm({ onAdd, theme }: TaskFormProps) {
           {subjects.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {subjects.map((x) => (
-                <button
+                <span
                   key={x}
-                  type="button"
-                  aria-pressed={x === subject}
-                  onClick={() => setSubject(x)}
                   className={cn(
-                    "rounded-full border px-3 py-1 text-xs font-medium transition",
+                    "flex items-center rounded-full border text-xs font-medium",
                     theme.border,
-                    x === subject
-                      ? cn(theme.solid, "text-white")
-                      : cn(theme.soft, theme.softText),
+                    x === subject ? cn(theme.solid, "text-white") : cn(theme.soft, theme.softText),
                   )}
                 >
-                  {x}
-                </button>
+                  <button type="button" className="py-1 pl-3 pr-1" onClick={() => setSubject(x)}>
+                    {x}
+                  </button>
+                  <button
+                    type="button"
+                    className="py-1 pl-1 pr-2.5 opacity-70 hover:opacity-100"
+                    aria-label={`Remove ${x}`}
+                    onClick={() => removeSubject(x)}
+                  >
+                    ×
+                  </button>
+                </span>
               ))}
             </div>
           )}
