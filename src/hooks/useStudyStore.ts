@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-export type TimerMode = "countup" | "countdown";
+export type TimerMode = "countup" | "countdown" | "realtime";
 
 export interface StudyTask {
   id: string;
@@ -14,6 +14,7 @@ export interface StudyTask {
   startedAt: number | null;
   completed: boolean;
   completedAt: number | null;
+  firstStartedAt?: number | null;
   startTime: string;
   endTime: string;
 }
@@ -125,7 +126,14 @@ export function useStudyStore() {
             actualSeconds: t.actualSeconds + elapsed,
           };
         }
-        return { ...t, running: true, startedAt: Date.now() };
+        return {
+          ...t,
+          running: true,
+          startedAt: Date.now(),
+          firstStartedAt: t.firstStartedAt ?? Date.now(),
+          completed: false,
+          completedAt: null,
+        };
       }),
     }));
   }, []);
@@ -168,6 +176,7 @@ export function useStudyStore() {
               actualSeconds: Math.max(0, Math.round(minutes * 60)),
               running: false,
               startedAt: null,
+              firstStartedAt: null,
             }
           : t,
       ),
