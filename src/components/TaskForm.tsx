@@ -42,10 +42,6 @@ export function TaskForm({ onAdd, theme }: TaskFormProps) {
   const [minutes, setMinutes] = useState("0");
   const [timerMode, setTimerMode] = useState<TimerMode>("countup");
   const [subjects, setSubjects] = useState<string[]>(loadSubjects);
-  const [showList, setShowList] = useState(false);
-  const matches = subjects.filter(
-    (x) => subjects.includes(subject) || x.toLowerCase().includes(subject.trim().toLowerCase()),
-  );
   const [error, setError] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -119,45 +115,32 @@ export function TaskForm({ onAdd, theme }: TaskFormProps) {
           <div className="relative">
           <Input
             autoComplete="off"
-            onFocus={() => setShowList(true)}
-            onClick={() => setShowList(true)}
-            onInput={() => setShowList(true)}
-            onBlur={() => setShowList(false)}
-            onKeyDown={(e) => e.key === "Escape" && setShowList(false)}
             id="subject"
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
             placeholder="e.g. Organic Chemistry"
             className="rounded-lg bg-white"
           />
-          {showList && matches.length > 0 && (
-            <ul
-              className={cn(
-                "absolute left-0 right-0 top-full z-50 mt-1 max-h-48 overflow-y-auto rounded-xl border bg-white p-1 shadow-lg",
-                theme.border,
-              )}
-            >
-              {matches.map((x) => (
-                <li key={x}>
-                  <button
-                    type="button"
-                    className={cn(
-                      "w-full rounded-lg px-3 py-1.5 text-left text-sm",
-                      x === subject
-                        ? cn(theme.solid, "text-white")
-                        : cn(theme.softText, "hover:bg-slate-100"),
-                    )}
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      setSubject(x);
-                      setShowList(false);
-                    }}
-                  >
-                    {x}
-                  </button>
-                </li>
+          {subjects.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {subjects.map((x) => (
+                <button
+                  key={x}
+                  type="button"
+                  aria-pressed={x === subject}
+                  onClick={() => setSubject(x)}
+                  className={cn(
+                    "rounded-full border px-3 py-1 text-xs font-medium transition",
+                    theme.border,
+                    x === subject
+                      ? cn(theme.solid, "text-white")
+                      : cn(theme.soft, theme.softText),
+                  )}
+                >
+                  {x}
+                </button>
               ))}
-            </ul>
+            </div>
           )}
           </div>
         </div>
