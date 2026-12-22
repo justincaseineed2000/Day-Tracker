@@ -15,6 +15,7 @@ import { DayCountdown } from "@/components/DayCountdown";
 import { DayBreakdown } from "@/components/DayBreakdown";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { EMPTY_META, useStudyStore } from "@/hooks/useStudyStore";
+import { WeeklySummary } from "@/components/WeeklySummary";
 import { useTheme } from "@/hooks/useTheme";
 import { cn } from "@/lib/utils";
 
@@ -156,6 +157,7 @@ export default function App() {
 
             <div className="flex shrink-0 flex-col gap-6 xl:w-80">
               <DayCountdown date={todayISO} theme={theme} />
+              <WeeklySummary tasks={tasks} theme={theme} />
               <div
                 className={cn(
                   "rounded-2xl border bg-white p-5 shadow-md transition-colors duration-300",
