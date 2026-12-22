@@ -23,6 +23,16 @@ interface TaskFormProps {
   theme: ThemeDef;
 }
 
+function loadSubjects(): string[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem("study-planner-subjects") ?? "[]");
+    const tasks = JSON.parse(localStorage.getItem("study-planner-v1") ?? "{}").tasks ?? [];
+    return [...new Set<string>([...saved, ...tasks.map((t: { subject: string }) => t.subject)])].filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
 export function TaskForm({ onAdd, theme }: TaskFormProps) {
   const [subject, setSubject] = useState("");
   const [content, setContent] = useState("");
@@ -31,6 +41,7 @@ export function TaskForm({ onAdd, theme }: TaskFormProps) {
   const [hours, setHours] = useState("1");
   const [minutes, setMinutes] = useState("0");
   const [timerMode, setTimerMode] = useState<TimerMode>("countup");
+  const [subjects, setSubjects] = useState<string[]>(loadSubjects);
   const [error, setError] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -48,6 +59,16 @@ export function TaskForm({ onAdd, theme }: TaskFormProps) {
       return;
     }
 
+    const name = subject.trim();
+    if (!subjects.some((x) => x.toLowerCase() === name.toLowerCase())) {
+      const next = [...subjects, name];
+      setSubjects(next);
+      try {
+        localStorage.setItem("study-planner-subjects", JSON.stringify(next));
+      } catch {
+        // storage full or blocked
+      }
+    }
     onAdd({
       subject: subject.trim(),
       content: content.trim(),
@@ -91,7 +112,13 @@ export function TaskForm({ onAdd, theme }: TaskFormProps) {
             <BookOpen className="h-3.5 w-3.5" />
             Subject
           </Label>
+          <datalist id="saved-subjects">
+            {subjects.map((x) => (
+              <option key={x} value={x} />
+            ))}
+          </datalist>
           <Input
+            list="saved-subjects"
             id="subject"
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
