@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-export type TimerMode = "countup" | "countdown" | "realtime";
+export type TimerMode = "countup" | "countdown" | "realtime" | "open";
+
+export interface Pause {
+  label: string;
+  start: number;
+  end: number | null;
+}
 
 export interface StudyTask {
   id: string;
@@ -15,6 +21,7 @@ export interface StudyTask {
   completed: boolean;
   completedAt: number | null;
   firstStartedAt?: number | null;
+  pauses?: Pause[];
   startTime: string;
   endTime: string;
 }
@@ -46,6 +53,33 @@ const STORAGE_KEY = "study-planner-v1";
 
 function uid(): string {
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+
+function closePauses(t: StudyTask, now: number): Pause[] {
+  return (t.pauses ?? []).map((p) => (p.end ? p : { ...p, end: now }));
+}
+
+function pause(t: StudyTask, now: number): StudyTask {
+  const ran = t.startedAt ? Math.max(0, Math.floor((now - t.startedAt) / 1000)) : 0;
+  return {
+    ...t,
+    running: false,
+    startedAt: null,
+    actualSeconds: t.actualSeconds + ran,
+    pauses: [...closePauses(t, now), { label: "", start: now, end: null }],
+  };
+}
+
+function begin(t: StudyTask, now: number): StudyTask {
+  return {
+    ...t,
+    running: true,
+    startedAt: now,
+    firstStartedAt: t.firstStartedAt ?? now,
+    completed: false,
+    completedAt: null,
+    pauses: closePauses(t, now),
+  };
 }
 
 function load(): StoreState {
@@ -111,51 +145,34 @@ export function useStudyStore() {
   }, []);
 
   const toggleTimer = useCallback((id: string) => {
+    setState((s) => {
+      const now = Date.now();
+      const starting = !s.tasks.find((t) => t.id === id)?.running;
+      return {
+        ...s,
+        tasks: s.tasks.map((t) => {
+          if (t.id === id) return starting ? begin(t, now) : pause(t, now);
+          return starting && t.running ? pause(t, now) : t;
+        }),
+      };
+    });
+  }, []);
+
+  const completeTask = useCallback((id: string, at = Date.now()) => {
     setState((s) => ({
       ...s,
       tasks: s.tasks.map((t) => {
         if (t.id !== id) return t;
-        if (t.running) {
-          const elapsed = t.startedAt
-            ? Math.floor((Date.now() - t.startedAt) / 1000)
-            : 0;
-          return {
-            ...t,
-            running: false,
-            startedAt: null,
-            actualSeconds: t.actualSeconds + elapsed,
-          };
-        }
-        return {
-          ...t,
-          running: true,
-          startedAt: Date.now(),
-          firstStartedAt: t.firstStartedAt ?? Date.now(),
-          completed: false,
-          completedAt: null,
-        };
+        const p = t.running ? pause(t, at) : t;
+        return { ...p, pauses: closePauses(p, at), completed: true, completedAt: at };
       }),
     }));
   }, []);
 
-  const completeTask = useCallback((id: string) => {
+  const patchTask = useCallback((id: string, patch: Partial<StudyTask>) => {
     setState((s) => ({
       ...s,
-      tasks: s.tasks.map((t) => {
-        if (t.id !== id) return t;
-        const elapsed =
-          t.running && t.startedAt
-            ? Math.floor((Date.now() - t.startedAt) / 1000)
-            : 0;
-        return {
-          ...t,
-          running: false,
-          startedAt: null,
-          actualSeconds: t.actualSeconds + elapsed,
-          completed: true,
-          completedAt: Date.now(),
-        };
-      }),
+      tasks: s.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)),
     }));
   }, []);
 
@@ -177,6 +194,7 @@ export function useStudyStore() {
               running: false,
               startedAt: null,
               firstStartedAt: null,
+              pauses: [],
             }
           : t,
       ),
@@ -200,6 +218,7 @@ export function useStudyStore() {
     removeTask,
     toggleTimer,
     completeTask,
+    patchTask,
     setTimerMode,
     logManualTime,
     updateMeta,

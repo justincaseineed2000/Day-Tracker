@@ -83,13 +83,10 @@ function taskMinutes(t: StudyTask, now: number): number {
 export function DayBreakdown({ tasks, meta, date, theme }: DayBreakdownProps) {
   const [now, setNow] = useState(() => Date.now());
 
-  const anyRunning = tasks.some((t) => t.running || (t.firstStartedAt && !t.completed));
-
   useEffect(() => {
-    if (!anyRunning) return;
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
-  }, [anyRunning]);
+  }, []);
 
   const todayISO = toISO(new Date(now));
   const isToday = date === todayISO;
@@ -119,7 +116,16 @@ export function DayBreakdown({ tasks, meta, date, theme }: DayBreakdownProps) {
     const paused = pauseMinutes(tasks, now);
     if (paused > 0) {
       breakTotal += paused;
-      breakByLabel.set("Timer pauses", paused);
+      let rest = paused;
+      for (const t of tasks) {
+        for (const p of t.pauses ?? []) {
+          if (!p.label.trim()) continue;
+          const mins = Math.min(rest, Math.max(0, (p.end ?? now) - p.start) / 60000);
+          rest -= mins;
+          breakByLabel.set(p.label.trim(), (breakByLabel.get(p.label.trim()) ?? 0) + mins);
+        }
+      }
+      if (rest > 0.01) breakByLabel.set("Timer pauses", rest);
     }
 
     const sleepTotal = minutesBetween(meta.sleepTime, meta.wakeTime);

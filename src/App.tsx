@@ -17,6 +17,8 @@ import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { EMPTY_META, useStudyStore } from "@/hooks/useStudyStore";
 import { WeeklySummary } from "@/components/WeeklySummary";
 import { ModeToggle } from "@/components/ModeToggle";
+import { ActiveTimer } from "@/components/ActiveTimer";
+import { useRealtime } from "@/hooks/useRealtime";
 import { useTheme } from "@/hooks/useTheme";
 import { cn } from "@/lib/utils";
 
@@ -44,6 +46,7 @@ export default function App() {
     removeTask,
     toggleTimer,
     completeTask,
+    patchTask,
     setTimerMode,
     logManualTime,
     updateMeta,
@@ -64,6 +67,13 @@ export default function App() {
     }
     return counts;
   }, [tasks]);
+
+  const [notice, clearNotice] = useRealtime(tasks, todayISO, toggleTimer, completeTask);
+  const active =
+    tasks.find((t) => t.running) ??
+    tasks
+      .filter((t) => !t.completed && t.pauses?.some((p) => !p.end))
+      .sort((a, b) => b.pauses![b.pauses!.length - 1].start - a.pauses![a.pauses!.length - 1].start)[0];
 
   const dayTasks = useMemo(
     () => tasks.filter((t) => t.date === selectedDate),
@@ -144,6 +154,11 @@ export default function App() {
       </header>
 
       <main className="mx-auto max-w-[1600px] px-6 py-6 lg:px-10 lg:py-8">
+        {notice && (
+          <button type="button" onClick={clearNotice} className={cn("mb-4 w-full rounded-xl p-3 text-sm font-semibold text-white", theme.solid)}>
+            ⏰ {notice} (tap to dismiss)
+          </button>
+        )}
         {view === "calendar" ? (
           <div className="flex flex-col gap-6 xl:flex-row">
             <div className="min-w-0 flex-1">
@@ -273,6 +288,17 @@ export default function App() {
                     onAdd={(t) => addTask({ ...t, date: selectedDate })}
                   />
                 </div>
+
+                {active && (
+                  <ActiveTimer
+                    key={active.id}
+                    task={active}
+                    theme={theme}
+                    onToggle={toggleTimer}
+                    onComplete={completeTask}
+                    onPatch={patchTask}
+                  />
+                )}
 
                 <TaskList
                   tasks={dayTasks}

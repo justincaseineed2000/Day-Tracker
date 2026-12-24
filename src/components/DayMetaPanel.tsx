@@ -68,6 +68,31 @@ export function DayMetaPanel({ meta, onChange, theme }: DayMetaPanelProps) {
   const [minutes, setMinutes] = useState("");
 
   const breaks = meta.breaks ?? [];
+  const [editing, setEditing] = useState<BreakEntry | null>(null);
+  const [pins, setPins] = useState<{ label: string; minutes: number }[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("study-planner-pins") ?? "[]");
+    } catch {
+      return [];
+    }
+  });
+  const savePins = (next: { label: string; minutes: number }[]) => {
+    setPins(next);
+    try {
+      localStorage.setItem("study-planner-pins", JSON.stringify(next));
+    } catch {
+      // storage blocked
+    }
+  };
+  const saveEdit = () => {
+    if (!editing || !(editing.minutes > 0)) return;
+    onChange({
+      breaks: breaks.map((b) =>
+        b.id === editing.id ? { ...editing, label: editing.label.trim() || "Break" } : b,
+      ),
+    });
+    setEditing(null);
+  };
 
   const addBreak = (entry: { label: string; minutes: number }) => {
     const mins = Math.round(entry.minutes);
@@ -186,9 +211,44 @@ export function DayMetaPanel({ meta, onChange, theme }: DayMetaPanelProps) {
             ))}
           </div>
 
+          {pins.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-slate-500">Pinned</span>
+              {pins.map((p) => (
+                <span key={p.label} className={cn("flex items-center rounded-full border text-xs", theme.border, theme.soft, theme.softText)}>
+                  <button type="button" className="py-1 pl-3 pr-1" onClick={() => addBreak(p)}>
+                    + {p.label} {fmt(p.minutes)}
+                  </button>
+                  <button type="button" className="py-1 pl-1 pr-2.5" aria-label={`Unpin ${p.label}`} onClick={() => savePins(pins.filter((x) => x.label !== p.label))}>
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+
           {breaks.length > 0 && (
             <div className="space-y-2">
               {breaks.map((b) => (
+                editing?.id === b.id ? (
+                <div key={b.id} className="flex flex-wrap items-center gap-2">
+                  <Input
+                    className="w-40"
+                    aria-label="Break name"
+                    value={editing.label}
+                    onChange={(e) => setEditing({ ...editing, label: e.target.value })}
+                  />
+                  <Input
+                    className="w-24"
+                    type="number"
+                    aria-label="Break minutes"
+                    value={editing.minutes || ""}
+                    onChange={(e) => setEditing({ ...editing, minutes: Number(e.target.value) })}
+                  />
+                  <Button size="sm" onClick={saveEdit}>Save</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
+                </div>
+                ) : (
                 <div
                   key={b.id}
                   className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2"
@@ -198,6 +258,18 @@ export function DayMetaPanel({ meta, onChange, theme }: DayMetaPanelProps) {
                     <span className="font-mono text-sm tabular-nums text-slate-600">
                       {fmt(b.minutes)}
                     </span>
+                    <button type="button" className="text-xs text-slate-500 underline" onClick={() => setEditing(b)}>
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="text-xs text-slate-500 underline"
+                      onClick={() =>
+                        savePins([...pins.filter((p) => p.label !== b.label), { label: b.label, minutes: b.minutes }])
+                      }
+                    >
+                      Pin
+                    </button>
                     <button
                       type="button"
                       onClick={() => removeBreak(b.id)}
@@ -208,6 +280,7 @@ export function DayMetaPanel({ meta, onChange, theme }: DayMetaPanelProps) {
                     </button>
                   </span>
                 </div>
+                )
               ))}
             </div>
           )}

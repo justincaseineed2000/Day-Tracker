@@ -25,7 +25,7 @@ interface Props {
   onLogManual: (id: string, minutes: number) => void;
 }
 
-function fmtClock(totalSeconds: number): string {
+export function fmtClock(totalSeconds: number): string {
   const s = Math.max(0, Math.floor(totalSeconds));
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
@@ -228,7 +228,8 @@ function TaskRow({
 
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
-            Allotted {fmtMinutes(task.allottedMinutes)}
+            {task.allottedMinutes ? `Allotted ${fmtMinutes(task.allottedMinutes)}` : "No target"}
+            {task.timerMode === "realtime" && ` · ${task.startTime}–${task.endTime}`}
           </span>
           <span
             className={cn(
@@ -245,7 +246,7 @@ function TaskRow({
           <span className="rounded-full bg-amber-50 px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-amber-700">
             Break {fmtClock(elapsedSeconds - liveSeconds)}
           </span>
-          {hasActual && (
+          {hasActual && task.allottedMinutes > 0 && (
             <span
               className={cn(
                 "flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold",

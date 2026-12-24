@@ -23,6 +23,8 @@ interface TaskFormProps {
   theme: ThemeDef;
 }
 
+const toMin = (v: string) => Number(v.split(":")[0]) * 60 + Number(v.split(":")[1]);
+
 function loadSubjects(): string[] {
   try {
     const saved = localStorage.getItem("study-planner-subjects");
@@ -64,9 +66,17 @@ export function TaskForm({ onAdd, theme }: TaskFormProps) {
       setError("Please enter a subject.");
       return;
     }
-    if (total <= 0) {
+    if (total <= 0 && timerMode === "countup") {
       setError("Planned time must be greater than zero.");
       return;
+    }
+
+    if (timerMode === "realtime") {
+      if (startTime === endTime) {
+        setError("End time must differ from start time.");
+        return;
+      }
+      if ("Notification" in window) void Notification.requestPermission();
     }
 
     const name = subject.trim();
@@ -84,7 +94,12 @@ export function TaskForm({ onAdd, theme }: TaskFormProps) {
       content: content.trim(),
       startTime,
       endTime,
-      allottedMinutes: total,
+      allottedMinutes:
+        timerMode === "open"
+          ? 0
+          : timerMode === "realtime"
+            ? (toMin(endTime) - toMin(startTime) + 1440) % 1440
+            : total,
       timerMode,
     });
 
@@ -207,6 +222,16 @@ export function TaskForm({ onAdd, theme }: TaskFormProps) {
             >
               Real time
             </button>
+            <button
+              type="button"
+              onClick={() => setTimerMode("open")}
+              className={cn(
+                "rounded-md px-3 py-1.5 text-xs font-medium transition",
+                timerMode === "open" ? cn(theme.solid, "text-white") : "text-slate-500 hover:bg-slate-100",
+              )}
+            >
+              No target
+            </button>
           </div>
         </div>
 
@@ -227,7 +252,7 @@ export function TaskForm({ onAdd, theme }: TaskFormProps) {
           </>
         )}
 
-        <div className="space-y-1.5">
+        <div className={cn("space-y-1.5", timerMode !== "countup" && "hidden")}>
           <Label className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
             <Clock className="h-3.5 w-3.5" />
             Planned time
