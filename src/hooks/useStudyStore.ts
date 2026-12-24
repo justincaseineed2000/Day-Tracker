@@ -30,6 +30,8 @@ export interface BreakEntry {
   id: string;
   label: string;
   minutes: number;
+  start?: number;
+  end?: number;
 }
 
 export interface DayMeta {
