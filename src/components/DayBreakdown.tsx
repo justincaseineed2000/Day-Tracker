@@ -14,6 +14,7 @@ import type { DayMeta, StudyTask } from "@/hooks/useStudyStore";
 import type { ThemeDef } from "@/lib/theme";
 
 interface DayBreakdownProps {
+  nextMeta: DayMeta;
   tasks: StudyTask[];
   meta: DayMeta;
   date: string;
@@ -80,7 +81,7 @@ function taskMinutes(t: StudyTask, now: number): number {
   return base / 60;
 }
 
-export function DayBreakdown({ tasks, meta, date, theme }: DayBreakdownProps) {
+export function DayBreakdown({ tasks, meta, nextMeta, date, theme }: DayBreakdownProps) {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -128,7 +129,22 @@ export function DayBreakdown({ tasks, meta, date, theme }: DayBreakdownProps) {
       if (rest > 0.01) breakByLabel.set("Timer pauses", rest);
     }
 
-    const sleepTotal = minutesBetween(meta.sleepTime, meta.wakeTime);
+    // A day's entry is the sleep that ends that morning. Time before midnight
+    // belongs to the previous day, so this day also takes tonight's share from
+    // the next day's entry.
+    const bed = parseTime(meta.sleepTime);
+    const whole = minutesBetween(meta.sleepTime, meta.wakeTime);
+    const morning =
+      bed !== null && whole > 0 && bed + whole >= DAY_MINUTES
+        ? bed + whole - DAY_MINUTES
+        : whole;
+    const nextBed = parseTime(nextMeta.sleepTime);
+    const nextWhole = minutesBetween(nextMeta.sleepTime, nextMeta.wakeTime);
+    const tonight =
+      nextBed !== null && nextWhole > 0 && nextBed + nextWhole >= DAY_MINUTES
+        ? DAY_MINUTES - nextBed
+        : 0;
+    const sleepTotal = morning + tonight;
 
     const studySlices: Slice[] = [...studyBySubject.entries()]
       .sort((a, b) => b[1] - a[1])
@@ -192,7 +208,7 @@ export function DayBreakdown({ tasks, meta, date, theme }: DayBreakdownProps) {
       },
       unaccounted,
     };
-  }, [tasks, meta, now, theme]);
+  }, [tasks, meta, nextMeta, now, theme]);
 
   const secondsLeftToday = useMemo(() => {
     const end = new Date(now);
