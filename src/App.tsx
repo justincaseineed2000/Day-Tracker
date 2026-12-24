@@ -143,6 +143,19 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2">
+            <BreakTimer
+                  today={todayISO}
+                  theme={theme}
+                  onStart={() => {
+                    const t = tasks.find((x) => x.running);
+                    if (t) toggleTimer(t.id);
+                  }}
+                  onDone={(date, entry) =>
+                    updateMeta(date, {
+                      breaks: [...(meta[date]?.breaks ?? []).filter((b) => b.id !== entry.id), entry],
+                    })
+                  }
+                />
             <ModeToggle />
             <ThemeSwitcher value={themeKey} onChange={setTheme} />
             {view === "tracker" && (
@@ -295,18 +308,6 @@ export default function App() {
                     onAdd={(t) => addTask({ ...t, date: selectedDate })}
                   />
                 </div>
-
-                <BreakTimer
-                  today={todayISO}
-                  theme={theme}
-                  onStart={() => {
-                    const t = tasks.find((x) => x.running);
-                    if (t) toggleTimer(t.id);
-                  }}
-                  onDone={(date, entry) =>
-                    updateMeta(date, { breaks: [...(meta[date]?.breaks ?? []), entry] })
-                  }
-                />
 
                 {active && (
                   <ActiveTimer
