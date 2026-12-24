@@ -27,7 +27,7 @@ export function BreakTimer({
       return null;
     }
   });
-  const [name, setName] = useState("");
+  const [last, setLast] = useState<{ date: string; entry: BreakEntry } | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -44,44 +44,63 @@ export function BreakTimer({
     }
   };
 
-  const start = (label: string) => {
+  const start = () => {
     onStart();
+    setLast(null);
     setNow(Date.now());
-    save({ label, start: Date.now(), date: today });
-    setName("");
+    save({ label: "Break", start: Date.now(), date: today });
   };
 
   const stop = () => {
     if (!running) return;
     const end = Date.now();
-    onDone(running.date, {
+    const entry = {
       id: `${end}`,
-      label: running.label,
+      label: running.label.trim() || "Break",
       minutes: Math.max(1, Math.round((end - running.start) / 60000)),
       start: running.start,
       end,
-    });
+    };
+    onDone(running.date, entry);
+    setLast({ date: running.date, entry });
     save(null);
   };
 
+  const label = running?.label ?? last?.entry.label ?? "";
+  const rename = (value: string) => {
+    if (running) save({ ...running, label: value });
+    else if (last) {
+      const entry = { ...last.entry, label: value };
+      setLast({ ...last, entry });
+      onDone(last.date, entry);
+    }
+  };
+
   return (
-    <div className={cn("flex flex-wrap items-center gap-2 rounded-2xl border bg-white p-4 shadow-sm", theme.border)}>
-      <span className={cn("font-serif font-bold", theme.textStrong)}>Break timer</span>
-      {running ? (
-        <>
-          <span>{running.label}</span>
-          <span className="font-mono text-2xl font-bold tabular-nums">{fmtClock((now - running.start) / 1000)}</span>
-          <Button className={cn("text-white", theme.solid)} onClick={stop}>Stop and save</Button>
-          <Button variant="ghost" onClick={() => save(null)}>Discard</Button>
-        </>
-      ) : (
-        <>
+    <div className="relative">
+      <Button
+        aria-pressed={!!running}
+        className={running ? cn("text-white", theme.solid) : ""}
+        variant={running ? "default" : "outline"}
+        onClick={running ? stop : start}
+      >
+        {running ? `⏹ Stop break ${fmtClock((now - running.start) / 1000)}` : "☕ Break"}
+      </Button>
+      {(running || last) && (
+        <div className={cn("absolute right-0 top-full z-50 mt-2 flex w-64 flex-wrap gap-1.5 rounded-xl border bg-white p-3 shadow-lg", theme.border)}>
+          <span className="w-full text-xs text-slate-500">
+            {running ? "What is this break? (optional)" : `Saved ${last!.entry.minutes} min. Name it:`}
+          </span>
           {["Bath", "Breakfast", "Lunch", "Tea", "Dinner", "Nap"].map((x) => (
-            <Button key={x} size="sm" variant="outline" onClick={() => start(x)}>{x}</Button>
+            <Button key={x} size="sm" variant={label === x ? "default" : "outline"} onClick={() => rename(x)}>{x}</Button>
           ))}
-          <Input className="w-40" aria-label="Other break name" placeholder="Other break" value={name} onChange={(e) => setName(e.target.value)} />
-          <Button size="sm" variant="outline" disabled={!name.trim()} onClick={() => start(name.trim())}>Start</Button>
-        </>
+          <Input aria-label="Break name" placeholder="Other" value={label === "Break" ? "" : label} onChange={(e) => rename(e.target.value)} />
+          {running ? (
+            <Button size="sm" variant="ghost" onClick={() => save(null)}>Discard</Button>
+          ) : (
+            <Button size="sm" variant="ghost" onClick={() => setLast(null)}>Done</Button>
+          )}
+        </div>
       )}
     </div>
   );
