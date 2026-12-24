@@ -114,7 +114,7 @@ export function DayBreakdown({ tasks, meta, nextMeta, date, theme }: DayBreakdow
       breakByLabel.set(key, (breakByLabel.get(key) ?? 0) + mins);
     }
 
-    const paused = pauseMinutes(tasks, now);
+    const paused = pauseMinutes(tasks, now, meta.breaks);
     if (paused > 0) {
       breakTotal += paused;
       let rest = paused;
