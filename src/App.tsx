@@ -38,6 +38,12 @@ function prettyDate(iso: string): string {
   });
 }
 
+function nextDay(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const n = new Date(y, m - 1, d + 1);
+  return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
+}
+
 export default function App() {
   const {
     tasks,
@@ -316,6 +322,7 @@ export default function App() {
                   tasks={dayTasks}
                   meta={meta[selectedDate] ?? EMPTY_META}
                   date={selectedDate}
+                  nextMeta={meta[nextDay(selectedDate)] ?? EMPTY_META}
                   theme={theme}
                 />
               </div>
