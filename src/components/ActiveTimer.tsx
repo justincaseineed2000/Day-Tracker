@@ -26,6 +26,7 @@ export function ActiveTimer({
   }, []);
 
   const pauses = task.pauses ?? [];
+  const [confirmedAt, setConfirmedAt] = useState(0);
   const current = task.running ? undefined : pauses.find((p) => !p.end);
   const focus =
     task.actualSeconds +
@@ -33,12 +34,30 @@ export function ActiveTimer({
   const shown = current ? (now - current.start) / 1000 : focus;
   const target = task.allottedMinutes * 60;
   const done = target ? Math.min(100, (focus / target) * 100) : 0;
+  const run = task.running && task.startedAt ? (now - task.startedAt) / 1000 : 0;
+  // Ask after an hour past the target (or 3 hours of one unbroken run), then hourly.
+  const stale =
+    task.running &&
+    (target ? focus > target + 3600 : run > 3 * 3600) &&
+    now - confirmedAt > 3600000;
+  const day = new Date(`${task.date}T00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
   const name = (label: string) =>
     onPatch(task.id, { pauses: pauses.map((p) => (p === current ? { ...p, label } : p)) });
 
   return (
     <div className={cn("flex flex-col items-center gap-3 rounded-2xl border bg-white p-5 shadow-md", theme.border)}>
       <p className={cn("font-serif text-lg font-bold", theme.textStrong)}>{task.subject}</p>
+      <p className="text-xs text-slate-500">Task dated {day}</p>
+      {stale && (
+        <div role="alert" className="flex flex-wrap items-center justify-center gap-2 text-sm font-semibold">
+          Still studying?
+          <Button size="sm" variant="outline" onClick={() => setConfirmedAt(now)}>Yes</Button>
+          <Button size="sm" variant="outline" onClick={() => onToggle(task.id)}>No, pause</Button>
+          <span className="w-full text-center text-xs font-normal text-slate-500">
+            If you stopped earlier, correct the time with “Log time” on that day.
+          </span>
+        </div>
+      )}
       <div
         className={cn("rounded-full p-3", theme.text)}
         style={{ background: `conic-gradient(currentColor ${done}%, rgba(148,163,184,.25) 0)` }}
