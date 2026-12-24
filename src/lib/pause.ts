@@ -1,8 +1,8 @@
-import type { StudyTask } from "@/hooks/useStudyStore";
+import type { BreakEntry, StudyTask } from "@/hooks/useStudyStore";
 
 // Minutes inside started tasks' time spans in which no task was being focused on.
 // Overlapping tasks are merged so the same minutes are never counted twice.
-export function pauseMinutes(tasks: StudyTask[], now: number): number {
+export function pauseMinutes(tasks: StudyTask[], now: number, breaks: BreakEntry[] = []): number {
   const spans = tasks
     .filter((t) => t.firstStartedAt)
     .map((t) => [t.firstStartedAt as number, t.completedAt ?? now])
@@ -20,5 +20,15 @@ export function pauseMinutes(tasks: StudyTask[], now: number): number {
         s + t.actualSeconds * 1000 + (t.running && t.startedAt ? now - t.startedAt : 0),
       0,
     );
-  return Math.max(0, total - focus) / 60000;
+  // Timed breaks already appear as breaks, so don't count them again as pauses.
+  let timed = 0;
+  for (const br of breaks) {
+    if (!br.start || !br.end) continue;
+    let done = br.start;
+    for (const [a, b] of spans) {
+      timed += Math.max(0, Math.min(b, br.end) - Math.max(a, done));
+      done = Math.max(done, Math.min(b, br.end));
+    }
+  }
+  return Math.max(0, total - focus - timed) / 60000;
 }
