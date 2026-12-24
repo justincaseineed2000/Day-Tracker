@@ -1,3 +1,4 @@
+import { EditTask } from "@/components/EditTask";
 import { useEffect, useState } from "react";
 import {
   Check,
@@ -16,6 +17,7 @@ import type { ThemeDef } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 interface Props {
+  onPatch: (id: string, patch: Partial<Task>) => void;
   tasks: Task[];
   theme: ThemeDef;
   onRemove: (id: string) => void;
@@ -161,7 +163,9 @@ function TaskRow({
   onComplete,
   onSetTimerMode,
   onLogManual,
+  onPatch,
 }: {
+  onPatch: (id: string, patch: Partial<Task>) => void;
   task: Task;
   theme: ThemeDef;
   onRemove: (id: string) => void;
@@ -171,6 +175,7 @@ function TaskRow({
   onLogManual: (id: string, minutes: number) => void;
 }) {
   const liveSeconds = useLiveSeconds(task);
+  const [editing, setEditing] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!task.firstStartedAt || task.completed) return;
@@ -318,6 +323,10 @@ function TaskRow({
             </Button>
           )}
 
+          <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" onClick={() => setEditing(!editing)}>
+            Edit
+          </Button>
+
           <button
             type="button"
             onClick={() => onRemove(task.id)}
@@ -328,6 +337,9 @@ function TaskRow({
           </button>
         </div>
       </div>
+      {editing && (
+        <EditTask task={task} onSave={(p) => onPatch(task.id, p)} onClose={() => setEditing(false)} />
+      )}
     </li>
   );
 }
@@ -340,6 +352,7 @@ export function TaskList({
   onComplete,
   onSetTimerMode,
   onLogManual,
+  onPatch,
 }: Props) {
   if (tasks.length === 0) {
     return (
@@ -376,6 +389,7 @@ export function TaskList({
           onComplete={onComplete}
           onSetTimerMode={onSetTimerMode}
           onLogManual={onLogManual}
+          onPatch={onPatch}
         />
       ))}
     </ul>
