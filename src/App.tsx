@@ -314,6 +314,7 @@ export default function App() {
                   onComplete={completeTask}
                   onSetTimerMode={setTimerMode}
                   onLogManual={logManualTime}
+                  onPatch={patchTask}
                 />
               </div>
 
