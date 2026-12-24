@@ -19,6 +19,7 @@ import { WeeklySummary } from "@/components/WeeklySummary";
 import { ModeToggle } from "@/components/ModeToggle";
 import { ActiveTimer } from "@/components/ActiveTimer";
 import { useRealtime } from "@/hooks/useRealtime";
+import { BreakTimer } from "@/components/BreakTimer";
 import { useTheme } from "@/hooks/useTheme";
 import { cn } from "@/lib/utils";
 
@@ -294,6 +295,18 @@ export default function App() {
                     onAdd={(t) => addTask({ ...t, date: selectedDate })}
                   />
                 </div>
+
+                <BreakTimer
+                  today={todayISO}
+                  theme={theme}
+                  onStart={() => {
+                    const t = tasks.find((x) => x.running);
+                    if (t) toggleTimer(t.id);
+                  }}
+                  onDone={(date, entry) =>
+                    updateMeta(date, { breaks: [...(meta[date]?.breaks ?? []), entry] })
+                  }
+                />
 
                 {active && (
                   <ActiveTimer
