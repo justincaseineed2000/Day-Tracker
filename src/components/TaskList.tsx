@@ -1,3 +1,4 @@
+import { MoveTask } from "@/components/MoveTask";
 import { EditTask } from "@/components/EditTask";
 import { useEffect, useState } from "react";
 import {
@@ -18,6 +19,7 @@ import { cn } from "@/lib/utils";
 
 interface Props {
   onPatch: (id: string, patch: Partial<Task>) => void;
+  onMove: (ids: string[], date: string) => void;
   tasks: Task[];
   theme: ThemeDef;
   onRemove: (id: string) => void;
@@ -164,8 +166,10 @@ function TaskRow({
   onSetTimerMode,
   onLogManual,
   onPatch,
+  onMove,
 }: {
   onPatch: (id: string, patch: Partial<Task>) => void;
+  onMove: (ids: string[], date: string) => void;
   task: Task;
   theme: ThemeDef;
   onRemove: (id: string) => void;
@@ -337,6 +341,16 @@ function TaskRow({
           </button>
         </div>
       </div>
+      {task.movedTo ? (
+        <p className="mt-2 text-xs text-slate-500">Moved to {task.movedTo.split("-").reverse().join("-")}</p>
+      ) : (
+        !task.completed &&
+        !task.running && (
+          <div className="mt-2">
+            <MoveTask label="Move to another day" from={task.date} onMove={(d) => onMove([task.id], d)} />
+          </div>
+        )
+      )}
       {editing && (
         <EditTask task={task} onSave={(p) => onPatch(task.id, p)} onClose={() => setEditing(false)} />
       )}
@@ -353,6 +367,7 @@ export function TaskList({
   onSetTimerMode,
   onLogManual,
   onPatch,
+  onMove,
 }: Props) {
   if (tasks.length === 0) {
     return (
@@ -390,6 +405,7 @@ export function TaskList({
           onSetTimerMode={onSetTimerMode}
           onLogManual={onLogManual}
           onPatch={onPatch}
+          onMove={onMove}
         />
       ))}
     </ul>

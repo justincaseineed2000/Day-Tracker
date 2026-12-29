@@ -20,6 +20,7 @@ import { ModeToggle } from "@/components/ModeToggle";
 import { ActiveTimer } from "@/components/ActiveTimer";
 import { useRealtime } from "@/hooks/useRealtime";
 import { BreakTimer } from "@/components/BreakTimer";
+import { MoveTask } from "@/components/MoveTask";
 import { useTheme } from "@/hooks/useTheme";
 import { cn } from "@/lib/utils";
 
@@ -54,6 +55,7 @@ export default function App() {
     toggleTimer,
     completeTask,
     patchTask,
+    moveTasks,
     setTimerMode,
     logManualTime,
     updateMeta,
@@ -329,7 +331,17 @@ export default function App() {
                   onSetTimerMode={setTimerMode}
                   onLogManual={logManualTime}
                   onPatch={patchTask}
+                  onMove={moveTasks}
                 />
+
+                {dayTasks.filter((t) => !t.completed && !t.running && !t.movedTo).length > 1 && (
+                  <MoveTask
+                    key={selectedDate}
+                    label="Move all unfinished tasks"
+                    from={selectedDate}
+                    onMove={(date) => moveTasks(dayTasks.map((t) => t.id), date)}
+                  />
+                )}
               </div>
 
               <div className="flex shrink-0 flex-col gap-6 xl:w-96">

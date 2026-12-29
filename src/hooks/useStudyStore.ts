@@ -22,6 +22,7 @@ export interface StudyTask {
   completedAt: number | null;
   firstStartedAt?: number | null;
   pauses?: Pause[];
+  movedTo?: string;
   startTime: string;
   endTime: string;
 }
@@ -142,6 +143,34 @@ export function useStudyStore() {
     [],
   );
 
+  // Untouched tasks move. Tasks with time logged stay (to keep that day's record)
+  // and a copy with the remaining planned time goes to the new date.
+  const moveTasks = useCallback((ids: string[], date: string) => {
+    setState((s) => {
+      const copies: StudyTask[] = [];
+      const tasks = s.tasks.map((t) => {
+        if (!ids.includes(t.id) || t.completed || t.running || t.movedTo || t.date === date) return t;
+        if (!t.firstStartedAt && !t.actualSeconds) return { ...t, date };
+        const left = t.allottedMinutes - Math.round(t.actualSeconds / 60);
+        const open = t.allottedMinutes === 0;
+        copies.push({
+          ...t,
+          id: uid(),
+          date,
+          // Nothing left of the target: carry it over as "no target".
+          allottedMinutes: open ? 0 : Math.max(0, left),
+          timerMode: !open && left <= 0 ? "open" : t.timerMode,
+          actualSeconds: 0,
+          firstStartedAt: null,
+          pauses: [],
+        });
+        const pauses = (t.pauses ?? []).map((p) => (p.end ? p : { ...p, end: p.start }));
+        return { ...t, pauses, movedTo: date };
+      });
+      return { ...s, tasks: [...tasks, ...copies] };
+    });
+  }, []);
+
   const removeTask = useCallback((id: string) => {
     setState((s) => ({ ...s, tasks: s.tasks.filter((t) => t.id !== id) }));
   }, []);
@@ -221,6 +250,7 @@ export function useStudyStore() {
     toggleTimer,
     completeTask,
     patchTask,
+    moveTasks,
     setTimerMode,
     logManualTime,
     updateMeta,
